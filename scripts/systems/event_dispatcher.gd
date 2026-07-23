@@ -1,5 +1,7 @@
 class_name EventDispatcher
 
+const LOG_TAG := "EventDispatcher"
+
 static var _event_dictionary: Dictionary = {}
 
 

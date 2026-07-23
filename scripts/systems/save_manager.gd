@@ -5,14 +5,14 @@ const LOG_TAG := "SaveManager"
 
 const SAVE_DIRECTORY := "user://storage"
 const SAVE_FILE_PATH := "%s/data.dat" % SAVE_DIRECTORY
-const CONFIG_FILE_PATH := "%s/settings.json" % SAVE_DIRECTORY
+const CONFIG_FILE_PATH := "%s/settings.dat" % SAVE_DIRECTORY
 
 const GAME_DATA := "game_data"
 const CONFIG_DATA := "config_data"
 
 ## TODO: Plug DataEncryptor into the serialization pipeline.
 ## TODO: Add save preview/metadata loading without replacing the current save.
-## TODO: Support multiple save slots.
+## TODO: Support profile changing
 
 enum State {
 	IDLE,
@@ -40,8 +40,17 @@ static func reset_local_data() -> void:
 
 ## Loads configuration data
 static func load_config_data() -> void:
-	_ensure_save_directory()
-	_set_state(State.LOADING_CONFIG)
+	if not _begin_operation(State.LOADING_CONFIG):
+		return
+
+	if not _ensure_save_directory():
+		_set_state(State.IDLE)
+		return
+
+	if not FileAccess.file_exists(CONFIG_FILE_PATH):
+		_set_state(State.IDLE)
+		Log.info("Configuration file not found. Using defaults.", LOG_TAG)
+		return
 
 	IO.load_bytes(
 		CONFIG_FILE_PATH,
@@ -49,10 +58,7 @@ static func load_config_data() -> void:
 			_set_state(State.IDLE)
 
 			if bytes.is_empty():
-				Log.warn(
-					"Configuration file not found or invalid. Using defaults.",
-					LOG_TAG
-				)
+				Log.error("Configuration file is empty or unreadable.", LOG_TAG)
 				return
 
 			var data := DataSerializer.deserialize(bytes)
@@ -70,8 +76,12 @@ static func load_config_data() -> void:
 
 ## Saves configuration data
 static func save_config_data() -> void:
-	_ensure_save_directory()
-	_set_state(State.SAVING_CONFIG)
+	if not _begin_operation(State.SAVING_CONFIG):
+		return
+
+	if not _ensure_save_directory():
+		_set_state(State.IDLE)
+		return
 
 	var bytes := DataSerializer.serialize(_save_data[CONFIG_DATA])
 
@@ -138,8 +148,12 @@ static func config_get(
 
 ## Saves the current game
 static func game_save() -> void:
-	_ensure_save_directory()
-	_set_state(State.SAVING)
+	if not _begin_operation(State.SAVING):
+		return
+
+	if not _ensure_save_directory():
+		_set_state(State.IDLE)
+		return
 
 	var bytes := DataSerializer.serialize(_save_data[GAME_DATA])
 
@@ -162,7 +176,13 @@ static func game_save() -> void:
 
 ## Loads the current game
 static func game_load() -> void:
-	_set_state(State.LOADING)
+	if not _begin_operation(State.LOADING):
+		return
+
+	if not FileAccess.file_exists(SAVE_FILE_PATH):
+		_set_state(State.IDLE)
+		Log.error("Save file not found: %s" % SAVE_FILE_PATH, LOG_TAG)
+		return
 
 	IO.load_bytes(
 		SAVE_FILE_PATH,
@@ -190,9 +210,35 @@ static func game_load() -> void:
 	)
 
 
-## Ensures the save directory exists
-static func _ensure_save_directory() -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIRECTORY)
+## Starts an operation if the save system is idle.
+static func _begin_operation(state: State) -> bool:
+	if current_state != State.IDLE:
+		Log.warn(
+			"Cannot start %s while save system is in state %s."
+			% [State.keys()[state], State.keys()[current_state]],
+			LOG_TAG
+		)
+		return false
+
+	_set_state(state)
+	return true
+
+
+## Ensures the save directory exists.
+static func _ensure_save_directory() -> bool:
+	if DirAccess.dir_exists_absolute(SAVE_DIRECTORY):
+		return true
+
+	var error := DirAccess.make_dir_recursive_absolute(SAVE_DIRECTORY)
+	if error != OK:
+		Log.error(
+			"Failed to create save directory %s: %s"
+			% [SAVE_DIRECTORY, error_string(error)],
+			LOG_TAG
+		)
+		return false
+
+	return true
 
 
 ## Sets the current save system state

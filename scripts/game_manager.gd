@@ -1,5 +1,7 @@
 extends Node
 
+const LOG_TAG := "GameManager"
+
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -7,5 +9,5 @@ func _enter_tree() -> void:
 
 
 func init() -> void:
-	Log.info("Initialized Game Manager!", "GameManager")
-	# Start loading game modules...
+	Log.info("Initialized Game Manager!", LOG_TAG)
+	# Start loading game features...

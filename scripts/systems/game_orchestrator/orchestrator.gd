@@ -1,6 +1,8 @@
 class_name Orchestrator
 extends Node
 
+const LOG_TAG := "Orchestrator"
+
 ## The goal of this class is to build something similar to the plot orchestrator but for the game events, puzzles and goals
 
 @export var game_context: GameContext
@@ -21,7 +23,7 @@ func _restore_data() -> void:
 # System loads and starts the game
 func start_next_goal() -> void:
 	if game_goals.is_empty() or _goal_index > game_goals.size() - 1:
-		print("No game goals available. Please recheck configurations")
+		Log.warn("No game goals available. Please recheck configurations", LOG_TAG)
 		return
 
 	var goal: Goal = game_goals[_goal_index].duplicate(true)

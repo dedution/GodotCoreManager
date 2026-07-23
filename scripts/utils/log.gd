@@ -1,17 +1,19 @@
 class_name Log
 
-## TODO: Handle log writting...
+const LOG_TAG := "Log"
 
-static func info(message: Variant, source: String) -> void:
-	print(_format_message(message, source))
+## TODO: Handle log file writting...
 
-
-static func warn(message: Variant, source: String) -> void:
-	push_warning(_format_message(message, source))
+static func info(message: Variant, tag: String) -> void:
+	print(_format_message(message, tag))
 
 
-static func error(message: Variant, source: String) -> void:
-	push_error(_format_message(message, source))
+static func warn(message: Variant, tag: String) -> void:
+	push_warning(_format_message(message, tag))
+
+
+static func error(message: Variant, tag: String) -> void:
+	push_error(_format_message(message, tag))
 
 
 static func _format_message(message: Variant, source: String) -> String:

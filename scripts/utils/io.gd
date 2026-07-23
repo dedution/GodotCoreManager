@@ -1,6 +1,8 @@
 class_name IO
 extends RefCounted
 
+const LOG_TAG := "IO"
+
 
 ## Runs a task on a worker thread and invokes the callback on the main thread.
 static func run_async(task: Callable, on_completed: Callable = Callable()) -> void:
@@ -47,7 +49,7 @@ static func load_text(path: String, on_completed: Callable = Callable()) -> Vari
 	var file := FileAccess.open(path, FileAccess.READ)
 
 	if file == null:
-		Log.error("Failed to open file: %s" % path, "IO")
+		Log.error("Failed to open file: %s" % path, LOG_TAG)
 		return ""
 
 	return file.get_as_text()
@@ -68,10 +70,17 @@ static func save_text(
 	var file := FileAccess.open(path, FileAccess.WRITE)
 
 	if file == null:
-		Log.error("Failed to open file for writing: %s" % path, "IO")
+		Log.error("Failed to open file for writing: %s" % path, LOG_TAG)
 		return false
 
 	file.store_string(text)
+	var error := file.get_error()
+	file.close()
+
+	if error != OK:
+		Log.error("Failed to write file %s: %s" % [path, error_string(error)], LOG_TAG)
+		return false
+
 	return true
 
 
@@ -86,7 +95,7 @@ static func load_bytes(path: String, on_completed: Callable = Callable()) -> Var
 	var file := FileAccess.open(path, FileAccess.READ)
 
 	if file == null:
-		Log.error("Failed to open file: %s" % path, "IO")
+		Log.error("Failed to open file: %s" % path, LOG_TAG)
 		return PackedByteArray()
 
 	return file.get_buffer(file.get_length())
@@ -107,8 +116,15 @@ static func save_bytes(
 	var file := FileAccess.open(path, FileAccess.WRITE)
 
 	if file == null:
-		Log.error("Failed to open file for writing: %s" % path, "IO")
+		Log.error("Failed to open file for writing: %s" % path, LOG_TAG)
 		return false
 
 	file.store_buffer(data)
+	var error := file.get_error()
+	file.close()
+
+	if error != OK:
+		Log.error("Failed to write file %s: %s" % [path, error_string(error)], LOG_TAG)
+		return false
+
 	return true

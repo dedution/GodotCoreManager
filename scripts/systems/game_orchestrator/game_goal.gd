@@ -1,6 +1,8 @@
 class_name Goal
 extends Resource
 
+const LOG_TAG := "Goal"
+
 signal goal_finished
 
 
@@ -30,4 +32,4 @@ func process() -> void:
 
 
 func _dev_say(message: String):
-	Stats.push_notification(message, StatsNotification.NotificationTypes.INFO)
+	Log.info(message, LOG_TAG)
